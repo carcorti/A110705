@@ -8,6 +8,7 @@ authors:
     email: carlo.corti@outlook.com
 repository-code: "https://github.com/carcorti/A110705"
 url: "https://github.com/carcorti/A110705"
+doi: "10.5281/zenodo.20842941"
 abstract: >-
   GitHub-ready research package containing C17 source code, data, selected
   validation artifacts, result summaries, and paper files for a segmented
@@ -34,4 +35,4 @@ references:
         given-names: Carlo
         email: carlo.corti@outlook.com
     date-published: "2026"
-    notes: "Accompanying manuscript included in paper/A110705_v8.tex and paper/A110705_v8.pdf."
+    notes: "Accompanying manuscript included in paper/A110705.tex and paper/A110705.pdf."

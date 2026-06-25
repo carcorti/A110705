@@ -1,6 +1,6 @@
 # Computational Extension of OEIS Sequence A110705
 
-This repository contains the GitHub/Zenodo-ready research package for a
+This repository contains the GitHub/Zenodo archived research package for a
 segmented computational search related to OEIS A110705.
 
 OEIS A110705 consists of the integers `n` such that the decimal integer formed
@@ -69,8 +69,8 @@ validation/
   prp42_mr_bpsw/
 
 paper/
-  A110705_v8.tex
-  A110705_v8.pdf
+  A110705.tex
+  A110705.pdf
 ```
 
 The `runs/` directory is intentionally not part of this public package. Local
@@ -79,9 +79,10 @@ summaries, validation reports, and checksums. Re-running the public commands may
 create a local `runs/` directory again.
 
 The checksum file `validation/package_checksums.sha256` covers the stable
-public audit package: source, data, results, and validation artifacts. The
-versioned paper files in `paper/` are intentionally excluded until the final
-DOI-linked manuscript is created.
+public computational audit package: source, data, results, and validation
+artifacts. The manuscript files in `paper/` are intentionally excluded from
+that checksum file so that paper-only edits or PDF regeneration do not change
+the computational artifact audit.
 
 ## Build
 
@@ -165,22 +166,24 @@ manifests", "validation reports", or "package-level audit artifacts", not
 The accompanying manuscript is included as:
 
 ```text
-paper/A110705_v8.tex
-paper/A110705_v8.pdf
+paper/A110705.tex
+paper/A110705.pdf
 ```
 
-The manuscript currently treats the GitHub release tag, commit hash, access
-date, and Zenodo DOI as final-release items to be added after the public
-GitHub/Zenodo artifacts are finalized.
+The archived package DOI is:
+
+```text
+https://doi.org/10.5281/zenodo.20842941
+```
 
 ## Citation
 
-Before the Zenodo archive DOI is available, cite the repository metadata in
-`CITATION.cff` and the accompanying paper in `paper/A110705_v8.tex`.
+Cite the archived package using the metadata in `CITATION.cff` and the Zenodo
+DOI:
 
-After Zenodo archives the GitHub release, update `CITATION.cff`, this README,
-and the paper references with the final Zenodo DOI, release tag, and commit
-hash.
+```text
+https://doi.org/10.5281/zenodo.20842941
+```
 
 ## License
 

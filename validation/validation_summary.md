@@ -35,9 +35,10 @@ Raw package checksum file:
 validation/package_checksums.sha256
 ```
 
-This checksum file intentionally excludes the versioned paper draft files in
-`paper/`, because the TeX and PDF will remain mutable until the final
-DOI-linked manuscript is created.
+This checksum file intentionally covers the computational audit package only:
+source, data, results, and validation artifacts. The manuscript
+files in `paper/` are excluded so that paper-only edits or PDF regeneration do
+not change the computational artifact audit.
 
 Build/test command already run successfully from the project root:
 
