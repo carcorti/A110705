@@ -1,0 +1,15 @@
+candidate: 42158
+method: direct PFGW, outside the a110705 wrapper
+public_package_boundary: raw runs/* artifacts are local and excluded from the GitHub-ready package; this file is the public summary
+command: pfgw64 -a2 runs/a110705_candidate_42158_pfgw_direct_a2_expr.txt
+expression_file: runs/a110705_candidate_42158_pfgw_direct_a2_expr.txt
+log: runs/a110705_candidate_42158_pfgw_direct_a2_stdout_stderr.log
+resource: runs/a110705_candidate_42158_pfgw_direct_a2_resource.txt
+checksums: runs/a110705_candidate_42158_pfgw_direct_a2_artifacts.sha256
+exit_code: 0
+result: 1+(100^(1+42158)-1)*42/99 is 3-PRP!
+test_time_reported_by_pfgw: 22.7202s+0.0003s
+wall_time_time_v: 0:22.75
+peak_rss_kib: 13884
+status: PASS as an operational PRP confirmation independent of the project C wrapper
+proof_status: not a primality proof

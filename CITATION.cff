@@ -1,0 +1,37 @@
+cff-version: 1.2.0
+message: "If you use this repository, please cite it using the metadata below."
+type: software
+title: "Computational Extension of OEIS Sequence A110705: One PRP-Supported New Term via a Segmented PFGW Search"
+authors:
+  - family-names: Corti
+    given-names: Carlo
+    email: carlo.corti@outlook.com
+repository-code: "https://github.com/carcorti/A110705"
+url: "https://github.com/carcorti/A110705"
+abstract: >-
+  GitHub-ready research package containing C17 source code, data, selected
+  validation artifacts, result summaries, and paper files for a segmented
+  PFGW search extending the local computational record for OEIS A110705
+  through n = 45000. The package reports one new PRP-supported term,
+  n = 42158, for which PFGW labels P(42158) as 3-PRP. No primality proof
+  certificate is included.
+keywords:
+  - OEIS
+  - A110705
+  - probable prime
+  - PFGW
+  - computational number theory
+  - segmented search
+  - C17
+license: MIT
+version: "1.0.0"
+date-released: "2026-06-25"
+references:
+  - type: article
+    title: "Computational Extension of OEIS Sequence A110705: One PRP-Supported New Term via a Segmented PFGW Search"
+    authors:
+      - family-names: Corti
+        given-names: Carlo
+        email: carlo.corti@outlook.com
+    date-published: "2026"
+    notes: "Accompanying manuscript included in paper/A110705_v8.tex and paper/A110705_v8.pdf."

@@ -1,0 +1,8 @@
+candidate: 42158
+tool: PARI/GP 2.15.4
+script: validation/a110705_candidate_42158_pari_gp.gp
+output: validation/a110705_candidate_42158_pari_gp.txt
+status: incomplete
+reason: full base-3 PRP computation on the 84318-digit candidate did not complete in a practical interactive window and was manually interrupted
+interpretation: not a mathematical failure of the candidate; an operational failure of this general-purpose validation route
+reporting_rule: do not count PARI/GP PRP confirmation as passed

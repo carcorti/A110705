@@ -1,0 +1,12 @@
+date: 2026-06-24
+workspace: /home/carlo/MATH/OEIS/A110705
+system: Linux carlo-UM790Pro 6.14.0-37-generic x86_64
+cpu: AMD Ryzen 9 7940HS w/ Radeon 780M Graphics, 8 cores / 16 threads
+compiler: gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0
+release_flags: -std=c17 -Wall -Wextra -Wpedantic -Wshadow -Wconversion -Wstrict-prototypes -Wdouble-promotion -Wformat=2 -O3 -DNDEBUG -flto -funroll-loops -fomit-frame-pointer -march=znver4 -mtune=znver4
+python: 3.12.3
+gmpy2: available, __version__ not reported
+sympy: 1.12
+pari_gp: GP/PARI 2.15.4, GMP-6.3.0 kernel
+pfgw: PFGW Version 4.1.8.64BIT.20260508.x86_Dev [GWNUM 31.5], used only as production evidence, not as independent sieve validator
+pfgw_sha256: ebd9357b769c73b62e1e7b35620d6a1ea84e068c6284b23b463378cadf771b5b (/usr/local/bin/pfgw64)

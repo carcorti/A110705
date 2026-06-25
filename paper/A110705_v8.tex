@@ -1,0 +1,776 @@
+\documentclass[11pt]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[english]{babel}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{geometry}
+\usepackage{hyperref}
+\usepackage{url}
+
+\geometry{margin=1in}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=black,
+  citecolor=blue,
+  urlcolor=blue,
+  pdftitle={Computational Extension of OEIS Sequence A110705: One PRP-Supported New Term via a Segmented PFGW Search},
+  pdfauthor={Carlo Corti}
+}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\title{Computational Extension of OEIS Sequence A110705:\\
+One PRP-Supported New Term via a Segmented PFGW Search}
+
+\author{Carlo Corti\\
+Independent researcher\\
+\texttt{carlo.corti@outlook.com}}
+
+\date{June 2026}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+OEIS sequence A110705 consists of the integers \(n\) such that the decimal
+integer made from \(n\) copies of the block \(42\), followed by \(43\), is
+prime.  Equivalently, the tested integer is
+\[
+  P(n)=1+42\frac{100^{n+1}-1}{99}.
+\]
+The local OEIS b-file snapshot used for this project lists 17 terms, ending
+with \(27679\).  We report a segmented search over the interval
+\[
+  27680\le n\le 45000.
+\]
+The campaign found exactly one new term in that interval:
+\[
+  n=42158,
+\]
+for which PFGW reports \(P(42158)\) as \(3\)-PRP, a base-3 probable-prime
+label rather than a proof certificate.  No additional row classified by the
+wrapper as PRP, proven-prime, or trivial-prime was found through
+\(n=45000\).  The computation used a modular sieve with primes
+\(p\le 100000\) before PFGW testing; an
+independent Python/sympy implementation reproduced all 29 production survivor
+sets, totalling 5545 survivors.  A direct PFGW \texttt{-a2} run outside the
+project wrapper confirmed the \(3\)-PRP label, and a separate \texttt{gmpy2}
+construction fixed the exact 84318-digit integer fingerprint.  A supplemental
+C17/OpenMP/GMP program then reconstructed \(P(42158)\) exactly and passed
+trial division to \(10^6\), a strong base-2 Miller--Rabin test, GMP's
+Baillie--PSW probable-prime test, and 32 additional random-base strong
+Miller--Rabin rounds.  The package b-file is therefore extended by \(42158\).
+The qualification is only about certification level: this package contains
+multi-source PRP-level evidence for \(P(42158)\), but not a primality proof
+certificate.  The negative part of the finite result rests on the validated
+production kernel and recorded segment manifest; the independent sieve
+validates the tested-index generation and survivor sets, not a second
+exhaustive PRP classification of every non-hit.
+\end{abstract}
+
+\noindent\textbf{2020 Mathematics Subject Classification.}
+Primary 11Y55; Secondary 11A41, 11Y11.
+
+\noindent\textbf{Key words and phrases.}
+integer sequence, OEIS, probable prime, repdigit-like numbers, modular sieve,
+PFGW, computational number theory, segmented search.
+
+\section{Introduction}
+\label{sec:intro}
+
+OEIS sequence A110705 is the sequence of indices \(n\) such that the decimal
+integer formed by writing \(n\) copies of \(42\) and then appending \(43\) is
+prime \cite{oeisA110705}.  Thus \(n=0\) gives \(43\), \(n=1\) gives
+\(4243\), and in general the tested integer is
+\[
+  P(n)=1+42\frac{100^{n+1}-1}{99}.
+\]
+The equivalent formula was recorded in the OEIS entry by Mohsen Hozan, and
+the entry also records PARI/GP and PFGW programs by Joerg Arndt, Charles R.
+Greathouse IV, and Mohsen Hozan.
+
+The local OEIS b-file snapshot used as source material contains the 17 terms
+\[
+0,1,2,3,4,7,17,24,59,199,743,2558,4896,5539,6192,10977,27679.
+\]
+The present computation starts immediately after the last term in that local
+snapshot and searches \(27680\le n\le 45000\).
+
+The formula for \(P(n)\) is simple, but the tested integers are large and require
+probable-prime testing after modular filtering.  At \(n=42158\), the
+tested integer has \(84318\) decimal digits.  The computation therefore uses
+modular rejection before invoking PFGW, records each production segment, and
+separates probable-prime evidence from proof-level certification; for
+background on probable-prime testing in computational number theory see
+Crandall and Pomerance \cite{crandallPomerance}.
+
+The main finite result is the following.
+
+\begin{theorem}[Validated production search result]
+\label{thm:main}
+Subject to the recorded segment manifest and the correct execution and
+interpretation of the validated production kernel described below, the
+segmented campaign over
+\[
+  27680\le n\le 45000
+\]
+found exactly one positive PFGW row for \(P(n)\), namely
+\[
+  n=42158,
+\]
+with label \(3\)-PRP.  The campaign found no other row classified as PRP,
+proven-prime, or trivial-prime in the same interval.  The package b-file term
+added by this positive row is \(42158\).
+\end{theorem}
+
+\begin{corollary}
+\label{cor:bfile}
+Combining Theorem~\ref{thm:main} with the local OEIS b-file snapshot gives a
+package b-file with row 18 equal to \(42158\).
+The difference from the previous local term is
+\[
+  42158-27679=14479.
+\]
+Since no further positive row was found through \(n=45000\), the next
+possible term after \(42158\) must satisfy \(n\ge 45001\), giving the
+current lower bound
+\[
+  45001-42158=2843
+\]
+for the next gap after the new term.
+\end{corollary}
+
+The rest of the paper explains the computation supporting
+Theorem~\ref{thm:main}.  Section~\ref{sec:def} gives the definition and the
+modular sieve.  Section~\ref{sec:specificity} records what is specific to
+this search and its certification boundary.  Section~\ref{sec:search}
+describes the segmented PFGW campaign.  Section~\ref{sec:validation} gives
+the independent validation and its boundary.  Section~\ref{sec:results}
+summarizes the package b-file and proves the theorem and corollary.
+
+\section{Definition and modular sieve}
+\label{sec:def}
+
+\begin{definition}
+For \(n\ge 0\), let
+\[
+  P(n)=1+42\sum_{j=0}^{n}100^j
+      =1+42\frac{100^{n+1}-1}{99}.
+\]
+The sequence A110705 records those \(n\) for which \(P(n)\) is prime.  In the
+large case reported here, the package b-file extension is supported by a PFGW
+\(3\)-PRP report rather than by a primality proof certificate.
+\end{definition}
+
+In this paper a \emph{positive PFGW row} means a parsed PFGW output row whose
+status is one of \texttt{PRP}, \texttt{PROVEN\_PRIME}, or
+\texttt{TRIVIAL\_PRIME}.  The label \(3\)-PRP is treated as a probable-prime
+label reported by PFGW; no deterministic primality result is inferred from
+that label for the 84318-digit integer considered here.
+
+The tested integers also satisfy the recurrence
+\[
+  P(0)=43,\qquad P(n+1)=100P(n)-57.
+\]
+The production campaign did not rely on a recurrence-only sequential scan.
+For each segment it first applied modular rejection rules and then sent the
+survivors to PFGW.
+
+There are two special small-prime cases.  Since
+\[
+  P(n)\equiv 42(n+1)+1 \pmod {11},
+\]
+one has \(11\mid P(n)\) exactly when \(n\equiv 5\pmod {11}\).  Also
+\(P(n)\equiv 1\pmod 3\), so \(p=3\) gives no rejection.  For primes
+\(p\le 100000\) with \(p\notin\{3,11\}\), the sieve computes
+\[
+  P(n)\equiv 1+42(100^{n+1}-1)99^{-1}\pmod p
+\]
+and rejects \(n\) when this residue is zero.
+
+Both the production sieve and the independent Python/sympy validator use the
+complete list of the 9592 primes \(p\le 100000\).
+
+\begin{proposition}[Independent modular survivor rule]
+\label{prop:sieve-rule}
+For the sieve bound \(100000\), the independent Python/sympy validator uses
+the same mathematical rejection rule as the production sieve: the structural
+condition \(n\equiv 5\pmod {11}\), together with the residue test
+\[
+  1+42(100^{n+1}-1)99^{-1}\not\equiv 0\pmod p
+\]
+for each prime \(p\le 100000\), \(p\notin\{3,11\}\).
+\end{proposition}
+
+\begin{proof}
+The identity modulo \(11\) follows from \(100\equiv 1\pmod {11}\), hence
+\(\sum_{j=0}^n100^j\equiv n+1\pmod {11}\), and
+\(42(n+1)+1\equiv 0\pmod {11}\) is equivalent to \(n\equiv 5\pmod {11}\).
+For \(p\notin\{3,11\}\), \(99\) is invertible modulo \(p\), so the displayed
+closed-form residue is well-defined.  The case \(p=3\) gives
+\(P(n)\equiv 1\pmod 3\), and hence never rejects.  These are exactly the
+rules recorded in the independent validator source
+\path{validation/a110705_independent_sieve.py}.
+\end{proof}
+
+This proposition is the mathematical basis for comparing the production
+survivor lists with the independently generated survivor lists used in
+Proposition~\ref{prop:sieve}.
+
+The sieve is completeness-preserving for the present interval.  Indeed, for
+\(n\ge 27680\) the integer \(P(n)\) has at least \(2n+2\ge 55362\) decimal
+digits, and hence is larger than every prime \(p\le 100000\) used in the
+sieve.  Therefore, whenever the sieve rejects an index because such a prime
+divides \(P(n)\), the divisor is proper and \(P(n)\) is composite.  The
+modular filter can remove composite indices, but it cannot remove an index
+for which \(P(n)\) is prime.
+
+\section{What is specific to this search}
+\label{sec:specificity}
+
+This project is intentionally different from table-extension computations in
+which every reported new term is certified by a deterministic predicate.  The
+new value \(42158\) is entered in the package b-file, and the associated
+84318-digit integer \(P(42158)\) is supported by PFGW \(3\)-PRP evidence.  The
+project records include the production campaign, an isolated rerun, and a
+direct PFGW invocation outside the project wrapper, but they do not contain a
+primality proof certificate.  Thus the package b-file includes the new term, while the
+certification statement for the underlying integer is explicitly PRP-level.
+The package b-file is the local GitHub-ready data artifact produced by this
+project; final OEIS editorial wording can cite the same evidence boundary
+rather than changing the underlying row.
+
+The validation boundary is also sequence-specific.  The independent
+Python/sympy script independently reconstructs the
+tested-index generation and modular-sieve survivor sets for every segment.  It
+does not, however, perform a second exhaustive PRP classification of all 5545
+survivors.  The negative part of Theorem~\ref{thm:main} consequently rests on
+the production PFGW campaign and the manifest, with the independent sieve
+checking that the survivor lists feeding that campaign were the correct ones
+for the stated modular filter.
+
+The preceding local terms also show that large gaps occur in the sequence:
+the last local jump before this work is from \(10977\) to \(27679\).  The new
+term \(42158\) is the next package b-file term after \(27679\), while the
+absence of further positive rows through \(45000\) gives the post-term lower
+bound stated in Corollary~\ref{cor:bfile}.
+
+\section{Segmented PFGW campaign}
+\label{sec:search}
+
+The production search used the C17 program \path{src/A110705.c}, built by
+\path{src/Makefile} according to the C17 language standard \cite{isoC17}.
+The public package records the segment-level ledger in
+\path{validation/run_manifest.tsv}.  Bulky local campaign logs are excluded
+from the raw GitHub-ready package by design; the public package preserves the
+structured summaries, manifests, checksums, new-term table, and validation
+reports.  Consequently, a third party can audit the structured artifact set
+or rerun the public code, but cannot reconstruct every raw PFGW stdout/stderr
+line from the GitHub-ready package alone.
+
+The production environment recorded for this package is a Linux x86-64 system
+on an AMD Ryzen 9 7940HS processor, with GCC 13.3.0.  The release build uses
+the C17 warning flags recorded in \path{src/Makefile} and the optimization
+flags
+\[
+\texttt{-O3 -DNDEBUG -flto -funroll-loops -fomit-frame-pointer
+-march=znver4 -mtune=znver4}.
+\]
+The PFGW binary
+\cite{pfgw} reports the full build string
+\[
+\texttt{4.1.8.64BIT.20260508.x86\_Dev [GWNUM 31.5]}.
+\]
+The local executable \path{/usr/local/bin/pfgw64} used in this environment
+has SHA-256 digest
+\[
+\texttt{ebd9357b769c73b62e1e7b35620d6a1ea84e068c6284b23b463378cadf771b5b}.
+\]
+No public source commit for this development build is asserted here.
+This exact development build string is part of the reproducibility record;
+PFGW is used here as production PRP evidence, not as an independent
+primality-proof certificate.  The full environment metadata are recorded in
+\path{validation/a110705_environment.txt}.
+
+The production command shape was
+\begin{verbatim}
+build/a110705/release/a110705 \
+  --pfgw-campaign \
+  --n-start START \
+  --n-end END \
+  --sieve-bound 100000 \
+  --prefix runs/a110705_seg_XXXX_START_END \
+  --bfile data/b110705_ref.txt \
+  --pfgw pfgw64 \
+  --retry-a 2,3
+\end{verbatim}
+with segment-specific values of \texttt{START}, \texttt{END}, and
+\texttt{XXXX}.  Since \texttt{pfgw64} contains no slash, the wrapper resolves
+the executable through the process \texttt{PATH}; this invocation contract is
+recorded in the segment artifacts.  The initial PFGW stage is run without an
+explicit \texttt{-aN} option; the wrapper then retries only survivor rows for
+which no parseable PFGW classification has yet been recorded, using
+\texttt{-a2} and \texttt{-a3}.  The tested interval contains
+\[
+  45000-27680+1=17321
+\]
+tested indices.  The modular sieve left 5545 survivor indices for PFGW
+testing, i.e. about \(32.01\%\) of the interval.  This survivor fraction is
+the recorded result of the exact residue scan; it should not be estimated by
+assuming that every prime \(p\le 100000\) rejects an independent fraction
+\(1/p\), since the congruence \(P(n)\equiv 0\pmod p\) is often soluble only
+on a smaller set of residue classes.  The production manifest
+records 29 completed segments, one positive row, no missing rows, no
+unexpected rows, no malformed rows, no RES64 conflicts, and no status
+conflicts.  Here a missing row is an expected survivor for which no parseable
+PFGW classification was recorded; an unexpected row is a parsed PFGW result
+for an index not expected from the segment survivor list; a malformed row is
+a PFGW-looking verdict line that the parser cannot interpret as a valid
+summary row; a RES64 conflict is a repeated composite classification for the
+same survivor with incompatible RES64 residues; and a status conflict is a
+repeated classification for the same survivor with incompatible positive or
+composite status.  These are the wrapper consistency checks meant by
+``certified'' in the operational manifest sense.
+
+The segment widths are operator-chosen operational chunks, not a mathematical
+partition rule.  Segments 0001--0026 cover \(27680\le n\le 42000\) with
+widths between 300 and 750, while segments 0027--0029 are the three
+1000-wide intervals \(42001\)--\(43000\), \(43001\)--\(44000\), and
+\(44001\)--\(45000\).  The complete per-segment bounds are in
+\path{validation/run_manifest.tsv}.
+
+The campaign parameters and main counts are summarized in
+Table~\ref{tab:campaign}.
+
+\begin{table}[ht]
+\centering
+\begin{tabular}{@{}ll@{}}
+\toprule
+Item & Value \\
+\midrule
+Search interval & \(27680\le n\le 45000\) \\
+Number of tested indices & 17321 \\
+Sieve bound & 100000 \\
+Recorded segments & 29 \\
+Sieve survivors & 5545 \\
+Positive PFGW rows & 1 \\
+New term & \(n=42158\), with \(P(n)\) labelled \(3\)-PRP \\
+Source segment & 0027, covering \(42001\le n\le 43000\) \\
+Digits of \(P(42158)\) & 84318 \\
+\bottomrule
+\end{tabular}
+\caption{Production campaign summary.}
+\label{tab:campaign}
+\end{table}
+
+The elapsed wall-clock times recorded per segment in the ledger sum to
+122749.05 seconds, and the
+largest recorded resident set size reported by the project wrapper is
+13620 KiB.  This resident-set value is wrapper telemetry and should not be
+read as the memory footprint of the external PFGW/GWNUM process.  These
+figures are preserved as production telemetry, not as a controlled hardware
+benchmark.
+
+\section{Validation and reproducibility boundary}
+\label{sec:validation}
+
+The validation package distinguishes production evidence, exact integer
+construction, supplemental probable-prime checks, sieve reproduction, and
+proof-level primality certification.  Independence is used in three different
+senses below: the Python/sympy sieve reproduction is independent of the
+production C sieve implementation, the direct PFGW run is independent of the
+project wrapper but not of PFGW, and the GMP validation is independent of both
+the wrapper and PFGW.
+
+The new term \(n=42158\) was found in production segment 0027 and confirmed
+by an isolated PFGW rerun.  Here ``isolated rerun'' means a local
+post-campaign single-candidate rerun through the project wrapper and PFGW
+path, not a full-segment rerun and not the direct wrapper-free PFGW check
+described next.  A direct PFGW \texttt{-a2} run outside the
+project C wrapper also reported
+\[
+  1+(100^{1+42158}-1)42/99 \text{ is } 3\text{-PRP}.
+\]
+This bypassed the project C wrapper, generator, parser, manifest writer, and
+retry orchestration.  It is therefore operationally independent of the wrapper
+logic, although it still uses PFGW and is not a primality proof.  The
+\texttt{-a2} string is the recorded PFGW command-line option for that direct
+run; the validation file records the output label reported by PFGW as
+\(3\)-PRP.  No separate interpretation of the option string as a replacement
+for PFGW's own reported label is used here.
+The recorded command was
+\begin{verbatim}
+pfgw64 -a2 runs/a110705_candidate_42158_pfgw_direct_a2_expr.txt
+\end{verbatim}
+and the summary is preserved in the public validation artifacts.
+
+An exact \texttt{gmpy2} construction \cite{gmpy2} independently fixed the integer
+identity.  For \(n=42158\), the recorded decimal length is 84318 digits and
+the decimal SHA-256 fingerprint is
+\[
+\texttt{29d2ad4569e2b1c253a2cc6849050832d6f42baf779c02ebaa0cef7a1f0c3814}.
+\]
+The digest is computed on the ASCII decimal expansion of \(P(42158)\), with
+no trailing newline.
+This validates formula and indexing identity, not primality.
+
+After the first review round, a supplemental C17/OpenMP/GMP validation program
+was added under \path{validation/prp42_mr_bpsw/}.  The program constructs
+\(P(42158)\) directly from the defining formula, checks its decimal length and
+leading/trailing digits, performs trial division to \(10^6\), runs a strong
+base-2 Miller--Rabin test \cite{miller1976,rabin1980}, calls GMP's
+\texttt{mpz\_probab\_prime\_p} with \texttt{reps=0}, and then runs
+32 random-base strong Miller--Rabin rounds.
+For the GMP version recorded in the validation environment, the GMP manual
+\cite{gmp}
+describes this \texttt{mpz\_probab\_prime\_p} mode as including trial divisions
+and a Baillie--PSW probable-prime test
+\cite{baillieWagstaff,pomeranceSelfridgeWagstaff}.  No deterministic
+witness-set claim is made from this call, and the 32 strong Miller--Rabin
+rounds reported below are the explicit supplemental rounds run by the local
+validation program.  The original validation output and an
+independent Codex rerun both returned
+\[
+\texttt{PROBABLE PRIME}
+\]
+with zero failures in the 32 random-base rounds.  The random-base rounds use
+runtime-dependent seeds in the supplied program, so those exact bases are not
+bit-for-bit reproducible from the paper text; the two preserved outputs record
+the original validation run and an independent Codex rerun.  This check is
+independent of the PFGW production wrapper and of the PFGW binary, but it is
+still probabilistic probable-prime evidence; no ECPP, APR-CL, or other
+deterministic primality certificate is claimed.
+
+\begin{proposition}[Independent survivor-set reproduction]
+\label{prop:sieve}
+The independent Python/sympy sieve reproduction recorded in
+\path{validation/a110705_independent_sieve_27680_45000_summary.tsv} matches
+the production survivor sets for all 29 segments over
+\(27680\le n\le 45000\).  The total number of campaign survivors and
+independent survivors is 5545.
+\end{proposition}
+
+\begin{proof}
+The validation summary table contains one row for each of the 29 production
+segments.  In every row the campaign and independent survivor counts are
+equal and the \texttt{match} field is \texttt{true}.  The per-segment diff
+files under \path{validation/independent_sieve/} are the recorded comparison
+artifacts.
+\end{proof}
+
+The PARI/GP validation route \cite{pari} constructed \(P(42158)\) and printed the same
+decimal length.  The script used for this attempt is
+\begin{verbatim}
+validation/a110705_candidate_42158_pari_gp.gp
+\end{verbatim}
+It attempted a PARI/GP base-3 probable-prime route; the full computation did
+not complete in a practical interactive window and was interrupted.  This is
+not evidence against the term or against the PFGW label; it is simply not
+counted as a passed full PRP confirmation.
+
+The validation results are summarized in Table~\ref{tab:validation}.
+
+\begin{table}[ht]
+\centering
+\begin{tabular}{@{}lll@{}}
+\toprule
+Validation item & Status & Boundary \\
+\midrule
+Production PFGW campaign & PASS & PRP evidence, not proof \\
+Isolated PFGW rerun & PASS & Wrapper-mediated positive-term rerun \\
+Direct PFGW outside wrapper & PASS & Still PFGW, not a certificate \\
+\texttt{gmpy2} integer fingerprint & PASS & Formula/indexing only \\
+GMP BPSW and strong MR checks & PASS & Positive term only; not proof \\
+Python/sympy survivor reproduction & PASS & Sieve and survivor sets only \\
+PARI/GP full PRP attempt & INCOMPLETE & Interrupted; not evidence either way \\
+\bottomrule
+\end{tabular}
+\caption{Validation matrix.}
+\label{tab:validation}
+\end{table}
+
+\section{Results}
+\label{sec:results}
+
+The certification table \path{data/certified_terms.tsv} contains the 17 rows
+from the local OEIS source snapshot \path{data/b110705_ref.txt} and one new
+row:
+\[
+  k=18,\qquad n=42158,\qquad \text{status}=\texttt{PRP\_SUPPORTED}.
+\]
+The new-term result table \path{results/A110705_new_terms.tsv}
+records
+\[
+  n=42158,\quad \text{status}=\texttt{TERM\_PRP},\quad
+  \text{label}=3\text{-PRP},\quad \text{source segment}=0027.
+\]
+Here \texttt{PRP\_SUPPORTED} means that the b-file row is supported by the
+recorded PRP-level evidence, including the direct PFGW run and supplemental
+GMP Baillie--PSW and strong Miller--Rabin checks, not by a primality
+certificate; \texttt{TERM\_PRP} is the corresponding compact status used in
+the new-term table.  Here ``certification'' in the file name denotes local
+package provenance and status tracking, not primality certification of the
+new 84318-digit integer.
+The b-file \path{data/b110705.txt} is the 18-row package b-file.  The
+original 17-row local snapshot is preserved separately as
+\path{data/b110705_ref.txt}.
+
+The package b-file rows are listed in Table~\ref{tab:bfile}.
+
+\begin{table}[ht]
+\centering
+\begin{tabular}{rrl}
+\toprule
+Row & \(n\) & Status \\
+\midrule
+1 & 0 & local OEIS snapshot \\
+2 & 1 & local OEIS snapshot \\
+3 & 2 & local OEIS snapshot \\
+4 & 3 & local OEIS snapshot \\
+5 & 4 & local OEIS snapshot \\
+6 & 7 & local OEIS snapshot \\
+7 & 17 & local OEIS snapshot \\
+8 & 24 & local OEIS snapshot \\
+9 & 59 & local OEIS snapshot \\
+10 & 199 & local OEIS snapshot \\
+11 & 743 & local OEIS snapshot \\
+12 & 2558 & local OEIS snapshot \\
+13 & 4896 & local OEIS snapshot \\
+14 & 5539 & local OEIS snapshot \\
+15 & 6192 & local OEIS snapshot \\
+16 & 10977 & local OEIS snapshot \\
+17 & 27679 & local OEIS snapshot \\
+18 & 42158 & new term; \(P(42158)\) is PFGW \(3\)-PRP \\
+\bottomrule
+\end{tabular}
+\caption{Package b-file content for A110705.}
+\label{tab:bfile}
+\end{table}
+
+\begin{proof}[Proof of Theorem~\ref{thm:main}]
+This is a computer-assisted finite result.  The production manifest
+partitions the interval \(27680\le n\le 45000\) into 29 consecutive inclusive
+segments.  Segments 0001--0026 cover \(27680\le n\le 42000\) and record zero
+positive rows.  Segment 0027 covers \(42001\le n\le 43000\), has status
+\texttt{pfgw\_hit\_detected}, and records one positive row.  The new-term
+table identifies that row as \(n=42158\), with label \(3\)-PRP and
+isolated-rerun confirmation.  Segments 0028 and 0029 cover
+\(43001\le n\le 45000\) and record zero positive rows.
+
+Every manifest row is marked certified in the manifest's operational sense:
+the segment completed and passed the wrapper consistency checks defined above.
+This is not a primality-certificate statement.  A negative PFGW classification
+is not probabilistic evidence against primality in the same sense as a positive
+PRP label: a failed probable-prime test gives a compositeness witness for that
+tested base.  The remaining audit boundary is operational, namely the correct
+execution, parsing, and manifest recording of the production campaign.  The
+manifest records no missing,
+unexpected, malformed, RES64-conflict, or status-conflict counts.  The
+modular survivor sets feeding the campaign were independently reproduced by
+Proposition~\ref{prop:sieve}.  The direct PFGW check outside the wrapper, the
+\texttt{gmpy2} fingerprint, and the supplemental GMP Baillie--PSW and strong
+Miller--Rabin checks support the identity and PRP status of the new term,
+subject to the explicit limitation that no primality certificate is supplied.
+Therefore, subject to the recorded
+manifest and the correct execution and interpretation of the production
+kernel, the campaign found exactly the one positive PFGW row stated in the
+theorem and no other such row in the searched interval.
+\end{proof}
+
+\begin{proof}[Proof of Corollary~\ref{cor:bfile}]
+The local OEIS source snapshot contains 17 rows and ends at \(27679\).  The
+present computation begins at \(27680\), so there is no overlap or gap between
+the local input snapshot and the searched interval.  Theorem~\ref{thm:main}
+adds one row, \(42158\), and excludes additional positive PFGW rows
+through \(45000\).  The arithmetic consequences are
+\[
+42158-27679=14479,\qquad 45001-42158=2843,
+\]
+giving the displayed difference from the previous local term and the lower
+bound for the next gap after the new term.
+\end{proof}
+
+\section{Conclusion}
+\label{sec:conclusion}
+
+The computation reported here extends the local computational record for
+A110705 from the previous local b-file endpoint \(27679\) through \(45000\).
+It adds one new package b-file term,
+\[
+  n=42158,
+\]
+and no additional row classified as PRP, proven-prime, or trivial-prime in
+the searched interval.  The package b-file therefore has 18 rows.
+
+The result is a finite computational extension rather than a primality proof
+or a density model for the sequence.  It records one new term, the negative
+intervals on both sides of that term within the searched range, and an
+independent reconstruction of the modular survivor sets.  The certification
+limitation is specific: \(P(42158)\) is supported here by PFGW evidence, exact
+integer reconstruction, GMP Baillie--PSW testing, and multiple strong
+Miller--Rabin checks, not by a primality proof certificate.
+
+\section*{Data availability}
+
+The raw GitHub-ready package \cite{cortiA110705Package2026} contains the C17 source and Makefile, the
+package b-file, the local source snapshot, certified-term table, new-term
+table, segment manifest, validation reports, checksum files, exact integer
+fingerprint, independent survivor-set reproduction artifacts produced with
+Python/sympy \cite{sympy}, and the
+supplemental GMP/Miller--Rabin validation under
+\path{validation/prp42_mr_bpsw/}.  The principal public artifact classes are
+the files under \path{src/}, \path{data/}, \path{results/}, and
+\path{validation/}.  Bulky local campaign logs are excluded by design; the
+package preserves the structured summaries, manifests, checksums, and
+validation files needed to audit the finite result at the package-summary
+level.  A complete raw-log audit of every negative survivor would require
+rerunning the public code or consulting local campaign logs not included in
+this GitHub-ready package.
+The GitHub repository is listed in the References.  The repository citation
+metadata are provided in \path{CITATION.cff}.  The final release tag,
+commit hash, access date, and Zenodo archive DOI will be added when the
+public artifacts are finalized.
+
+\section*{AI use disclosure}
+
+This work used large language models as research assistants during the A110705
+workflow.  DeepSeek was used in the initial triage of the sequence.  An OpenAI
+Codex system in the working environment was used for implementation support,
+code-review triage, production-result packaging, validation planning, and
+drafting of this manuscript.  Additional LLM systems identified in the project
+review materials, including Claude Opus 4.8, Kimi K2.6, Qwen3.7, GLM-5.x,
+and other named review systems as recorded in the local review files, were
+used as non-author reviewers of code and project artifacts.
+Where an exact model or API build identifier is not recorded in those local
+review files, no more specific identifier is asserted here.
+
+The AI-assisted work included mathematical analysis of the formula for
+\(P(n)\), identification and checking of the modular sieve, C17/PFGW workflow
+support, review triage, interpretation of production and validation reports,
+and drafting of this manuscript.
+
+Mathematical analysis.  The congruence rules and the presentation of the
+modular survivor test were written with AI assistance.  The identities used in
+the paper are elementary and are proved explicitly in the text; the numerical
+claims were checked against the final project artifacts before inclusion.
+
+Algorithm and code.  The production C17 search program, Makefile, and
+validation workflow were produced through an AI-assisted development and
+review loop.  Their correctness does not rest on that provenance.  It rests
+on regression tests, parser and manifest checks, recorded production
+segments, direct PFGW confirmation outside the wrapper, the exact integer
+fingerprint, the supplemental GMP/Miller--Rabin validation, and the
+independent Python/sympy survivor-set reproduction described in this paper.
+
+Manuscript.  The manuscript was drafted with AI assistance and revised by the
+author.  All text was reviewed, edited, and approved by the author; no
+AI-generated passage is included without human review.  Every quantitative
+claim included here was checked against the local computational artifacts: the
+OEIS source snapshot, b-files, source code, segment manifest, new-term table,
+validation summaries, and independent validation reports.
+
+The author takes full scientific responsibility for the mathematical
+statements, algorithm, implementation, numerical results, validation
+boundaries, and conclusions of this paper.
+
+\begin{thebibliography}{99}
+\sloppy
+\raggedright
+
+\bibitem{oeisA110705}
+OEIS Foundation Inc.,
+\emph{Sequence A110705: Numbers \(n\) such that ``\(n\) 42's followed by
+43'' is prime},
+The On-Line Encyclopedia of Integer Sequences,
+\url{https://oeis.org/A110705}.
+Sequence created by Ray Chandler, Aug. 04, 2005; equivalent formula and
+comments by Mohsen Hozan, Jan. 23, 2015; PARI/GP program by Joerg Arndt,
+Nov. 21, 2014; PFGW program by Charles R. Greathouse IV and Mohsen Hozan,
+Jan. 23, 2015; terms \(a(13)\)--\(a(17)\) from Mohsen Hozan, Feb. 10, 2015.
+Local project snapshot used as source material, 2026-06-24.
+
+\bibitem{isoC17}
+International Organization for Standardization,
+\emph{ISO/IEC 9899:2018, Information technology -- Programming languages -- C},
+International Organization for Standardization, Geneva, 2018.
+
+\bibitem{gmp}
+T. Granlund and the GMP development team,
+\emph{GNU MP: The GNU Multiple Precision Arithmetic Library}, release 6.3.0,
+\url{https://gmplib.org/}.  The local PARI/GP environment reports a GMP
+6.3.0 kernel.
+
+\bibitem{pari}
+The PARI Group,
+\emph{PARI/GP version 2.15.4},
+computer algebra system,
+\url{https://pari.math.u-bordeaux.fr/}.
+
+\bibitem{sympy}
+The SymPy Development Team,
+\emph{SymPy 1.12},
+Python library for symbolic mathematics,
+\url{https://www.sympy.org/}.
+
+\bibitem{gmpy2}
+The gmpy2 Development Team,
+\emph{gmpy2: multiple-precision arithmetic for Python},
+Python interface to GMP, MPFR, and MPC,
+\url{https://github.com/aleaxit/gmpy}.  The local environment recorded
+\texttt{gmpy2} availability but did not report a \texttt{\_\_version\_\_}
+string.
+
+\bibitem{pfgw}
+The OpenPFGW project,
+\emph{PrimeForm/GW (PFGW), version 4.1.8.64BIT.20260508.x86\_Dev
+[GWNUM 31.5]},
+software for probable-prime testing,
+\url{https://pfgw.sourceforge.net/}.
+
+\bibitem{crandallPomerance}
+R. Crandall and C. Pomerance,
+\emph{Prime Numbers: A Computational Perspective},
+2nd ed., Springer, 2005.
+
+\bibitem{baillieWagstaff}
+R. Baillie and S. S. Wagstaff, Jr.,
+\emph{Lucas pseudoprimes},
+Math. Comp. \textbf{35} (1980), no. 152, 1391--1417.
+
+\bibitem{pomeranceSelfridgeWagstaff}
+C. Pomerance, J. L. Selfridge, and S. S. Wagstaff, Jr.,
+\emph{The pseudoprimes to \(25\cdot 10^9\)},
+Math. Comp. \textbf{35} (1980), no. 151, 1003--1026.
+
+\bibitem{miller1976}
+G. L. Miller,
+\emph{Riemann's hypothesis and tests for primality},
+J. Comput. System Sci. \textbf{13} (1976), no. 3, 300--317.
+
+\bibitem{rabin1980}
+M. O. Rabin,
+\emph{Probabilistic algorithm for testing primality},
+J. Number Theory \textbf{12} (1980), no. 1, 128--138.
+
+\bibitem{cortiA110705Package2026}
+C. Corti,
+\emph{A110705: segmented PFGW search for OEIS sequence A110705 through
+\(n=45000\)},
+GitHub repository and planned Zenodo archive, 2026.
+\url{https://github.com/carcorti/A110705}.
+The Zenodo DOI is a final-release item and is not asserted in this draft.
+
+\end{thebibliography}
+
+\end{document}

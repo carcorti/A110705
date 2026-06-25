@@ -1,0 +1,21 @@
+make
+
+gcc -std=c17 -Wall -Wextra -Wpedantic -Wshadow -Wconversion -Wcast-qual -Wstrict-prototypes -Wmissing-prototypes -O3 -march=native -funroll-loops -fopenmp -o prp42 prp42.c -fopenmp -lgmp
+
+-----
+
+make run
+
+OMP_NUM_THREADS=${OMP_NUM_THREADS:-16} ./prp42
+=== PRP verification of N = 1 + (100^(1+42158) - 1) * 42 / 99 ===
+[build]  84318 decimal digits, 280098 bits   (0.00s)
+[build]  head=42424242 ... tail=42424243
+[trial]  small-prime division up to 1000000   (0.70s)
+[MR-2]   strong base-2 Miller-Rabin: PASS   (306.21s)
+[BPSW]   GMP probab_prime_p -> 1 (probable prime)   (1264.68s)
+[MR-x]   32 random-base strong MR rounds on 16 threads: 0 failures   (1367.84s)
+------------------------------------------------------------
+[result] PROBABLE PRIME.
+         Passed: base-2 strong MR + BPSW + 32 random MR rounds.
+         No deterministic primality proof was performed (ECPP/APR-CL).
+[time]   total wall: 2939.43s

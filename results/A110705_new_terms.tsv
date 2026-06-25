@@ -1,0 +1,2 @@
+# n	status	pfgw_label	source_segment	verification	certification_note
+42158	TERM_PRP	3-PRP	0027	isolated_rerun_direct_pfgw_a2_gmp_bpsw_mr	PRP-level evidence including GMP BPSW and 32 random-base strong MR rounds; no primality proof certificate

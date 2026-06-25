@@ -1,0 +1,3 @@
+field	value
+n	42158
+digits	84318

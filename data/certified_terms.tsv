@@ -1,0 +1,25 @@
+# OEIS A110705 local certification table.
+# Columns:
+# k: one-based sequence index in the b-file style.
+# n: sequence term, i.e., the index in P(n) = 1 + 42*(100^(n+1)-1)/99.
+# status: OEIS_SOURCE for terms from the local source snapshot, PRP_SUPPORTED for the new term with PRP-level evidence.
+# evidence: short provenance.
+k	n	status	evidence
+1	0	OEIS_SOURCE	data/b110705_ref.txt
+2	1	OEIS_SOURCE	data/b110705_ref.txt
+3	2	OEIS_SOURCE	data/b110705_ref.txt
+4	3	OEIS_SOURCE	data/b110705_ref.txt
+5	4	OEIS_SOURCE	data/b110705_ref.txt
+6	7	OEIS_SOURCE	data/b110705_ref.txt
+7	17	OEIS_SOURCE	data/b110705_ref.txt
+8	24	OEIS_SOURCE	data/b110705_ref.txt
+9	59	OEIS_SOURCE	data/b110705_ref.txt
+10	199	OEIS_SOURCE	data/b110705_ref.txt
+11	743	OEIS_SOURCE	data/b110705_ref.txt
+12	2558	OEIS_SOURCE	data/b110705_ref.txt
+13	4896	OEIS_SOURCE	data/b110705_ref.txt
+14	5539	OEIS_SOURCE	data/b110705_ref.txt
+15	6192	OEIS_SOURCE	data/b110705_ref.txt
+16	10977	OEIS_SOURCE	data/b110705_ref.txt
+17	27679	OEIS_SOURCE	data/b110705_ref.txt
+18	42158	PRP_SUPPORTED	segment 0027 plus isolated rerun, direct PFGW -a2, GMP BPSW, base-2 strong MR, and 32 random-base strong MR rounds; no primality proof certificate
